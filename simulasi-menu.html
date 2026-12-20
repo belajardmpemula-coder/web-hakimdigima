@@ -537,11 +537,11 @@
       const pay = paymentMethodEl.value;
       const note = orderNotesEl.value.trim();
 
-      let msg = `Halo *${RESTO_CONFIG.brandName}*, saya ingin memesan:\n`;
-      msg += `Kode Order: *${orderCode}*\n`;
-      msg += `Tujuan: *${routing.label}*\n\n`;
-      msg += lines.length ? `*Daftar Pesanan:*\n${lines.join('\n')}\n\n` : `(Keranjang masih kosong)\n\n`;
-      msg += `*Total: ${formatRp(total)}*\n`;
+      let msg = `Kode Order: ${orderCode}\n`;
+      msg += `Tujuan: ${routing.label}\n`;
+      msg += `Halo ${RESTO_CONFIG.brandName}, saya ingin memesan:\n\n`;
+      msg += lines.length ? `Daftar Pesanan:\n${lines.join('\n')}\n\n` : `(Keranjang masih kosong)\n\n`;
+      msg += `Total: ${formatRp(total)}\n`;
       msg += `Tipe Layanan: ${type}\n`;
       if (type === 'Dine-in') msg += `No. Meja/Saung: ${table || '(Belum diisi)'}\n`;
       msg += `Nama Pemesan: ${name}\n`;
