@@ -123,7 +123,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-- { transition-duration: .01ms !important; }
+      - { transition-duration: .01ms !important; }
     }
     @media print { body::before, .hero-pattern::before, .hero-pattern::after { display: none; } #mobileCartBar, #toast { display: none !important; } }
   </style>
@@ -255,7 +255,7 @@
           <div class="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E5DAC8]">
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-xs font-bold text-[#B45309]">Tujuan Routing Otomatis</span>
-              <span id="routingRuleBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-[#1E4D2B] border border-[#E5DAC8]">Campuran</span>
+              <span id="routingRuleBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-[#1E4D2B] border border-[#E5DAC8]">Default</span>
             </div>
             <div id="activeRoutingLabel" class="text-sm font-extrabold text-[#1E4D2B]">Staff Dapur &amp; Bar Minuman</div>
             <div class="text-xs text-stone-600 mt-0.5">Nomor WA tujuan (simulasi): <span id="activeStaffNumberText" class="font-bold text-[#15803D]">+62 819-1920-6123</span></div>
@@ -400,11 +400,22 @@
     ];
 
     let activeCategory = 'all';
+    // Keranjang kini menyimpan per kombinasi menu + varian: { 'gor-3__Pedas': { id: 'gor-3', variant: 'Pedas', qty: 1 } }
     const cart = {};
     const selectedVariants = {};
     MENU_ITEMS.forEach(item => {
-      selectedVariants[item.id] = cart[item.id]?.variant || item.variants[0];
+      selectedVariants[item.id] = item.variants[0];
     });
+
+    function getCartKey(id, variant) {
+      return `${id}__${variant}`;
+    }
+
+    function getItemTotalQty(id) {
+      return Object.values(cart)
+        .filter(e => e.id === id)
+        .reduce((sum, e) => sum + e.qty, 0);
+    }
 
     const orderCode = 'RMS-' + String(Math.floor(1000 + Math.random() * 9000));
 
@@ -444,9 +455,9 @@
       document.body.removeChild(ta);
     }
 
-    function getRouting(entries) {
-      const hasKitchen = entries.some(i => i.group === 'kitchen');
-      const hasBar = entries.some(i => i.group === 'bar');
+    function getRouting(cartEntries) {
+      const hasKitchen = cartEntries.some(e => e.item.group === 'kitchen');
+      const hasBar = cartEntries.some(e => e.item.group === 'bar');
       if (hasKitchen && !hasBar) return { label: RESTO_CONFIG.routingLabels.kitchen, wa: RESTO_CONFIG.whatsappKitchen, rule: 'Khusus Dapur' };
       if (!hasKitchen && hasBar) return { label: RESTO_CONFIG.routingLabels.bar, wa: RESTO_CONFIG.whatsappBar, rule: 'Khusus Bar/Kopi' };
       return { label: RESTO_CONFIG.routingLabels.mixed, wa: RESTO_CONFIG.whatsappMain, rule: (hasKitchen && hasBar) ? 'Campuran Dapur + Bar' : 'Default' };
@@ -476,11 +487,12 @@
     function renderMenuGrid() {
       const list = activeCategory === 'all' ? MENU_ITEMS : MENU_ITEMS.filter(i => i.category === activeCategory);
       menuGrid.innerHTML = list.map(item => {
-        const entry = cart[item.id];
-        const qty = entry ? entry.qty : 0;
         const currentVariant = selectedVariants[item.id] || item.variants[0];
+        const currentKey = getCartKey(item.id, currentVariant);
+        const qtyCurrentVariant = cart[currentKey] ? cart[currentKey].qty : 0;
+        const totalQtyItem = getItemTotalQty(item.id);
         const isBar = item.group === 'bar';
-        const borderClass = qty > 0 ? 'border-[#B45309] ring-1 ring-amber-500/30' : 'border-[#E5DAC8]';
+        const borderClass = totalQtyItem > 0 ? 'border-[#B45309] ring-1 ring-amber-500/30' : 'border-[#E5DAC8]';
 
         return `
           <article class="menu-card bg-white rounded-2xl border ${borderClass} shadow-sm hover:shadow-md transition-all p-4 flex flex-col">
@@ -503,18 +515,22 @@
             <div class="flex flex-wrap gap-1.5 mb-3.5">
               ${item.variants.map(v => {
                 const active = v === currentVariant;
-                return `<button type="button" data-action="variant" data-id="${item.id}" data-variant="${v}" aria-pressed="${active}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${active ? 'bg-[#1E4D2B] text-white border-[#1E4D2B]' : 'bg-[#FAF6F0] text-stone-700 border-[#E5DAC8] hover:border-[#B45309]'}">${v}</button>`;
+                const vQty = cart[getCartKey(item.id, v)]?.qty || 0;
+                const qtyBadge = vQty > 0
+                  ? `<span class="ml-1 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[10px] font-extrabold ${active ? 'bg-amber-400 text-[#1E4D2B]' : 'bg-[#B45309] text-white'}">${vQty}</span>`
+                  : '';
+                return `<button type="button" data-action="variant" data-id="${item.id}" data-variant="${v}" aria-pressed="${active}" class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${active ? 'bg-[#1E4D2B] text-white border-[#1E4D2B]' : 'bg-[#FAF6F0] text-stone-700 border-[#E5DAC8] hover:border-[#B45309]'}">${v}${qtyBadge}</button>`;
               }).join('')}
             </div>
 
             <div class="flex items-center justify-between gap-2 pt-3 border-t border-[#F0E7D8]">
               <div class="price font-display font-extrabold text-sm sm:text-base text-[#1E4D2B]">${formatRp(item.price)}</div>
-              ${qty === 0
+              ${qtyCurrentVariant === 0
                 ? `<button type="button" data-action="add" data-id="${item.id}" class="px-4 py-2.5 rounded-xl bg-[#B45309] hover:bg-[#9A3412] text-white text-xs font-bold transition-colors">+ Tambah</button>`
                 : `<div class="inline-flex items-center gap-2 bg-[#FAF6F0] border border-[#E5DAC8] rounded-xl p-1">
-                     <button type="button" data-action="minus" data-id="${item.id}" aria-label="Kurangi ${item.name}" class="w-8 h-8 rounded-lg bg-white text-[#1E4D2B] font-extrabold text-sm shadow-sm hover:bg-stone-100">−</button>
-                     <span class="min-w-[18px] text-center text-xs font-extrabold text-[#1E4D2B]">${qty}</span>
-                     <button type="button" data-action="plus" data-id="${item.id}" aria-label="Tambah ${item.name}" class="w-8 h-8 rounded-lg bg-[#1E4D2B] text-white font-extrabold text-sm shadow-sm hover:bg-[#163820]">+</button>
+                     <button type="button" data-action="minus" data-id="${item.id}" aria-label="Kurangi ${item.name} (${currentVariant})" class="w-8 h-8 rounded-lg bg-white text-[#1E4D2B] font-extrabold text-sm shadow-sm hover:bg-stone-100">−</button>
+                     <span class="min-w-[18px] text-center text-xs font-extrabold text-[#1E4D2B]">${qtyCurrentVariant}</span>
+                     <button type="button" data-action="plus" data-id="${item.id}" aria-label="Tambah ${item.name} (${currentVariant})" class="w-8 h-8 rounded-lg bg-[#1E4D2B] text-white font-extrabold text-sm shadow-sm hover:bg-[#163820]">+</button>
                    </div>`
               }
             </div>
@@ -523,19 +539,28 @@
       }).join('');
     }
 
+    function getCartEntries() {
+      return Object.entries(cart)
+        .filter(([, val]) => val && val.qty > 0)
+        .map(([key, val]) => {
+          const item = MENU_ITEMS.find(i => i.id === val.id);
+          return { key, id: val.id, variant: val.variant, qty: val.qty, item };
+        })
+        .filter(e => e.item);
+    }
+
     function buildMessage() {
-      const entries = MENU_ITEMS.filter(i => cart[i.id] && cart[i.id].qty > 0);
+      const entries = getCartEntries();
       const routing = getRouting(entries);
       let lines = [];
       let total = 0;
       let totalQty = 0;
 
-      entries.forEach(item => {
-        const e = cart[item.id];
-        const sub = e.qty * item.price;
+      entries.forEach(entry => {
+        const sub = entry.qty * entry.item.price;
         total += sub;
-        totalQty += e.qty;
-        lines.push(`• [${item.group === 'bar' ? 'Bar' : 'Dapur'}] ${item.name} (${e.variant}) × ${e.qty} = ${formatRp(sub)}`);
+        totalQty += entry.qty;
+        lines.push(`• [${entry.item.group === 'bar' ? 'Bar' : 'Dapur'}] ${entry.item.name} (${entry.variant}) × ${entry.qty} = ${formatRp(sub)}`);
       });
 
       const type = orderTypeEl.value;
@@ -574,19 +599,18 @@
       if (entries.length === 0) {
         cartItemsList.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-[#D6C7B2] text-center text-[13px] text-stone-500">Keranjang kosong. Silakan pilih menu di samping.</div>`;
       } else {
-        cartItemsList.innerHTML = entries.map(item => {
-          const e = cart[item.id];
+        cartItemsList.innerHTML = entries.map(entry => {
           return `
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAF6F0] border border-[#E5DAC8]">
               <div class="min-w-0">
-                <div class="text-[13px] font-bold text-[#1E4D2B] truncate">${item.name}</div>
-                <div class="text-xs text-stone-500">${e.variant} • ${formatRp(item.price * e.qty)}</div>
+                <div class="text-[13px] font-bold text-[#1E4D2B] truncate">${entry.item.name}</div>
+                <div class="text-xs text-stone-500">${entry.variant} • ${formatRp(entry.item.price * entry.qty)}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-cart="minus" data-id="${item.id}" aria-label="Kurangi ${item.name}" class="w-7 h-7 rounded-md bg-white border border-stone-200 text-xs font-bold">−</button>
-                <span class="min-w-[16px] text-center text-xs font-bold">${e.qty}</span>
-                <button type="button" data-cart="plus" data-id="${item.id}" aria-label="Tambah ${item.name}" class="w-7 h-7 rounded-md bg-white border border-stone-200 text-xs font-bold">+</button>
-                <button type="button" data-cart="remove" data-id="${item.id}" aria-label="Hapus ${item.name}" class="w-7 h-7 rounded-md text-rose-600 hover:bg-rose-50 text-xs font-extrabold">×</button>
+                <button type="button" data-cart="minus" data-key="${entry.key}" aria-label="Kurangi ${entry.item.name} (${entry.variant})" class="w-7 h-7 rounded-md bg-white border border-stone-200 text-xs font-bold">−</button>
+                <span class="min-w-[16px] text-center text-xs font-bold">${entry.qty}</span>
+                <button type="button" data-cart="plus" data-key="${entry.key}" aria-label="Tambah ${entry.item.name} (${entry.variant})" class="w-7 h-7 rounded-md bg-white border border-stone-200 text-xs font-bold">+</button>
+                <button type="button" data-cart="remove" data-key="${entry.key}" aria-label="Hapus ${entry.item.name} (${entry.variant})" class="w-7 h-7 rounded-md text-rose-600 hover:bg-rose-50 text-xs font-extrabold">×</button>
               </div>
             </div>
           `;
@@ -606,16 +630,20 @@
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const { action, id } = btn.dataset;
+
       if (action === 'variant') {
         selectedVariants[id] = btn.dataset.variant;
-        if (cart[id]) cart[id].variant = btn.dataset.variant;
-      } else if (action === 'add') {
-        cart[id] = { qty: 1, variant: selectedVariants[id] };
-      } else if (action === 'plus' && cart[id]) {
-        cart[id].qty += 1;
-      } else if (action === 'minus' && cart[id]) {
-        cart[id].qty -= 1;
-        if (cart[id].qty <= 0) delete cart[id];
+      } else {
+        const variant = selectedVariants[id];
+        const key = getCartKey(id, variant);
+        if (action === 'add') {
+          cart[key] = { id, variant, qty: (cart[key]?.qty || 0) + 1 };
+        } else if (action === 'plus' && cart[key]) {
+          cart[key].qty += 1;
+        } else if (action === 'minus' && cart[key]) {
+          cart[key].qty -= 1;
+          if (cart[key].qty <= 0) delete cart[key];
+        }
       }
       renderMenuGrid();
       updateCart();
@@ -624,11 +652,11 @@
     cartItemsList.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cart]');
       if (!btn) return;
-      const { cart: action, id } = btn.dataset;
-      if (!cart[id]) return;
-      if (action === 'plus') cart[id].qty += 1;
-      if (action === 'minus') { cart[id].qty -= 1; if (cart[id].qty <= 0) delete cart[id]; }
-      if (action === 'remove') delete cart[id];
+      const { cart: action, key } = btn.dataset;
+      if (!cart[key]) return;
+      if (action === 'plus') cart[key].qty += 1;
+      if (action === 'minus') { cart[key].qty -= 1; if (cart[key].qty <= 0) delete cart[key]; }
+      if (action === 'remove') delete cart[key];
       renderMenuGrid();
       updateCart();
     });
@@ -648,29 +676,31 @@
       });
     });
 
-    function applyPreset(preset, msg) {
+    function applyPreset(items, msg) {
       Object.keys(cart).forEach(k => delete cart[k]);
-      Object.assign(cart, preset);
-      Object.keys(preset).forEach(k => selectedVariants[k] = preset[k].variant);
+      items.forEach(({ id, variant, qty }) => {
+        cart[getCartKey(id, variant)] = { id, variant, qty };
+        selectedVariants[id] = variant;
+      });
       renderMenuGrid();
       updateCart();
       showToast(msg);
     }
 
-    document.getElementById('presetMixedBtn').addEventListener('click', () => applyPreset({
-      'main-1': { qty: 1, variant: 'Original' },
-      'kopi-1': { qty: 2, variant: 'Es • Less Sugar' }
-    }, 'Contoh Campuran: Dapur + Bar'));
+    document.getElementById('presetMixedBtn').addEventListener('click', () => applyPreset([
+      { id: 'main-1', qty: 1, variant: 'Original' },
+      { id: 'kopi-1', qty: 2, variant: 'Es • Less Sugar' }
+    ], 'Contoh Campuran: Dapur + Bar'));
 
-    document.getElementById('presetRestoBtn').addEventListener('click', () => applyPreset({
-      'main-2': { qty: 1, variant: 'Sambal Dadak' },
-      'sate-1': { qty: 1, variant: 'Sambal Kecap' }
-    }, 'Contoh Dapur Saja'));
+    document.getElementById('presetRestoBtn').addEventListener('click', () => applyPreset([
+      { id: 'main-2', qty: 1, variant: 'Sambal Dadak' },
+      { id: 'sate-1', qty: 1, variant: 'Sambal Kecap' }
+    ], 'Contoh Dapur Saja'));
 
-    document.getElementById('presetCafeBtn').addEventListener('click', () => applyPreset({
-      'kopi-1': { qty: 1, variant: 'Es • Less Sugar' },
-      'min-1': { qty: 1, variant: 'Less Sugar' }
-    }, 'Contoh Bar/Minuman Saja'));
+    document.getElementById('presetCafeBtn').addEventListener('click', () => applyPreset([
+      { id: 'kopi-1', qty: 1, variant: 'Es • Less Sugar' },
+      { id: 'min-1', qty: 1, variant: 'Less Sugar' }
+    ], 'Contoh Bar/Minuman Saja'));
 
     orderTypeEl.addEventListener('change', () => {
       tableNumberWrap.classList.toggle('hidden', orderTypeEl.value !== 'Dine-in');
