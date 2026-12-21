@@ -185,12 +185,19 @@
         </p>
       </div>
 
-      <div id="qrSourceBanner" class="inline-flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white/10 border border-amber-300/40 text-amber-100 text-sm font-bold shrink-0 self-start lg:self-center backdrop-blur-sm">
-        <svg class="w-5 h-5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-          <path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>
-        </svg>
-        <span id="qrSourceText">Asal: QR Code Menu Digital</span>
+      <div id="qrSourceBanner" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-white/10 border border-amber-300/40 text-amber-100 text-sm font-bold shrink-0 self-start lg:self-center backdrop-blur-sm">
+        <a href="https://www.hakimdigima.com/simulasi-menu.html" target="_blank" rel="noopener noreferrer" class="bg-white p-1.5 rounded-xl shadow-md shrink-0 hover:scale-105 transition-transform" title="Scan untuk membuka simulasi menu">
+          <img
+            src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&color=1E4D2B&data=https%3A%2F%2Fwww.hakimdigima.com%2Fsimulasi-menu.html"
+            alt="QR Code Menu Digital RM Sunda"
+            class="w-20 h-20 sm:w-24 sm:h-24 rounded-lg block"
+            loading="lazy"
+          />
+        </a>
+        <div class="leading-snug">
+          <span id="qrSourceText" class="block text-sm font-extrabold text-amber-200">QR Code Menu Digital</span>
+          <span class="block text-xs font-medium text-emerald-100/90 mt-0.5">Scan untuk buka halaman simulasi menu</span>
+        </div>
       </div>
     </section>
 
